@@ -1,6 +1,6 @@
 ####                                                                                       
 ###   The Heads and Hearts of Reducing Educational Inequities in Undergraduate STEM         #
-###   Author list: Shangmou Xu, Annie Colgan, Carly A. Busch, Madison Meuler,              ##
+###   Author list: Shangmou Xu, Anne M. Colgan, Carly A. Busch, Madison Meuler,            ##
 ##                Rachel B. Potter, Emilee A Baker, Linnea Bostrom, Yoon Ha Choi           ##
 ##                Vicente Velasco, Sarah L. Eddy, and Elli J. Theobald(1)                 ###
 ##                1:To whom correspondence should be addressed: ellij@uw.edu              ###
@@ -26,6 +26,8 @@
 # Below we show how we run LOO prediction by just providing an example code from one instructor
 # We didn't run the LOO in a loop because we need to free the space and check device every 2-3 times, so we manually run the LOO and save results after each time
 
+MasterMerge <- read.csv("C:\\~path~\\MASTER_MERGE.csv")    # the student-level Master data with survey, gradebook, and video data
+
 # Getting the function to generate the predicted inequity from the posterior distribution and also run the observed inequity
 RunPredict <- function(data, RDS_FGN, RDS_CGN) {   #the function require the BSEM model for both FGN and CGN
   data_FGN <- data[which(data$FirstGen == "First Generation"),]
@@ -33,6 +35,7 @@ RunPredict <- function(data, RDS_FGN, RDS_CGN) {   #the function require the BSE
   
   #run the prediction for FGN and save the mean
   pred_FGN <- blavPredict(RDS_FGN, newdata = data_FGN, type = "yhat")   #generate the posterior distribution for all parameters 
+  pred_FGN <- tail(pred_FGN, 1000)   #keep only the final 1000 posterior draws; note: we also tried predictions using all draws and the results are identical. We keep the code for keeping final 1000 draws 
   z_exam_FGN <- sapply(pred_FGN, function(mat) mat[,34])   #the 34th parameter is the students' outcome, so we extract that
   predictedMean_FGN <- rowMeans(z_exam_FGN)
   ci_FGN <- t(apply(z_exam_FGN, 1, quantile, probs = c(0.025, 0.975)))  #generating the mean and 95% credible interval
@@ -47,6 +50,7 @@ RunPredict <- function(data, RDS_FGN, RDS_CGN) {   #the function require the BSE
   
   #run the prediction for CGN and save the mean
   pred_CGN <- blavPredict(RDS_CGN, newdata = data_CGN, type = "yhat")
+  pred_CGN <- tail(pred_CGN, 1000)   #keep only the final 1000 posterior draws
   z_exam_CGN <- sapply(pred_CGN, function(mat) mat[,34])
   predictedMean_CGN <- rowMeans(z_exam_CGN)
   ci_CGN <- t(apply(z_exam_CGN, 1, quantile, probs = c(0.025, 0.975)))
@@ -147,6 +151,10 @@ for (inst in instructors) {
 }
 combined_out <- dplyr::bind_rows(results, .id = "Instructor")   #combine results for all instructors; generating inequity, SE and Pooled-SE based on this data; See supplemental D
 
+#Visualization
+combined_LOO <- read.csv("C:\\~path~\\combined_LOO.csv")  # the classroom-level prediction output data and simulation output data with the classes that are within our main sample
+combined_out <- read.csv("C:\\~path~\\combined_out.csv")  # the classroom-level prediction output data with our out-of-sample classes
+combined_all <- read.csv("C:\\~path~\\combined_all.csv")  # the classroom-level prediction output data with both LOO and out-of-sample classes
 
 # Reporting 45-degree figure (predicted inequity vs actual inequity), see Fig. 4a for detail.  
 # The out-sample and LOO results are combined within one figure

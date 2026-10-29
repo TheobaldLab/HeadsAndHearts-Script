@@ -1,6 +1,6 @@
 ####                                                                                       
 ###   The Heads and Hearts of Reducing Educational Inequities in Undergraduate STEM         #
-###   Author list: Shangmou Xu, Annie Colgan, Carly A. Busch, Madison Meuler,              ##
+###   Author list: Shangmou Xu, Anne M. Colgan, Carly A. Busch, Madison Meuler,            ##
 ##                Rachel B. Potter, Emilee A Baker, Linnea Bostrom, Yoon Ha Choi           ##
 ##                Vicente Velasco, Sarah L. Eddy, and Elli J. Theobald(1)                 ###
 ##                1:To whom correspondence should be addressed: ellij@uw.edu              ###
@@ -141,6 +141,7 @@ shinyApp(ui = ui, server = server)
 # any discrepancies are then flagged using Google Sheet conditional formatting function. See SI Section 2 for how we deal with discrepancies. 
 
 # generating active learning related measures
+MasterMerge <- read.csv("C:\\~path~\\MASTER_MERGE.csv")    # the student-level Master data with survey, gradebook, and video data
 MasterMerge <- MasterMerge %>%
   mutate(
     Active = TimeStuWorking / (TimeClass - TimeTechIssue), # intensity of active learning

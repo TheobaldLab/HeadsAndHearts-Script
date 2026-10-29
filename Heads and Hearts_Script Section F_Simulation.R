@@ -1,6 +1,6 @@
 ####                                                                                       
 ###   The Heads and Hearts of Reducing Educational Inequities in Undergraduate STEM         #
-###   Author list: Shangmou Xu, Annie Colgan, Carly A. Busch, Madison Meuler,              ##
+###   Author list: Shangmou Xu, Anne M. Colgan, Carly A. Busch, Madison Meuler,            ##
 ##                Rachel B. Potter, Emilee A Baker, Linnea Bostrom, Yoon Ha Choi           ##
 ##                Vicente Velasco, Sarah L. Eddy, and Elli J. Theobald(1)                 ###
 ##                1:To whom correspondence should be addressed: ellij@uw.edu              ###
@@ -101,6 +101,7 @@ RunPredict_FGN <- function(data, class, RDS_FGN, RDS_CGN, pct, constructs) {
   }
   
   # Run predictions
+  pred_FGN <- tail(pred_FGN, 1000)   
   pred_FGN <- blavPredict(RDS_FGN, newdata = data_FGN, type = "yhat")
   construct_names <- as.character(colnames(pred_FGN[[1]]))
   
@@ -112,6 +113,7 @@ RunPredict_FGN <- function(data, class, RDS_FGN, RDS_CGN, pct, constructs) {
   colnames(fgn_df) <- construct_names
   fgn_df$FirstGen <- "First Generation" 
   
+  pred_CGN <- tail(pred_CGN, 1000)   
   pred_CGN <- blavPredict(RDS_CGN, newdata = data_CGN, type = "yhat")
   cgn_means <- sapply(1:length(construct_names), function(i) {
     rowMeans(sapply(pred_CGN, function(mat) mat[,i]))
@@ -203,6 +205,7 @@ run_interventions(
                             ##  Part F-3: Visualization  ---
 
 # plotting the selected construct into 45-degree figure 
+combined_LOO <- read.csv("C:\\~path~\\combined_LOO.csv")  # the classroom-level prediction output data and simulation output data with the classes that are within our main sample
 # Fig 4a
 fig4a <- ggplot(combined_LOO, aes(x = Actual, y = Predicted, shape = Selected)) +
   scale_y_continuous(limits = c(-0.2, 1.5), labels = function(x) sprintf("%.2f", x)) +

@@ -1,6 +1,6 @@
 ####                                                                                       
 ###   The Heads and Hearts of Reducing Educational Inequities in Undergraduate STEM         #
-###   Author list: Shangmou Xu, Annie Colgan, Carly A. Busch, Madison Meuler,              ##
+###   Author list: Shangmou Xu, Anne M. Colgan, Carly A. Busch, Madison Meuler,            ##
 ##                Rachel B. Potter, Emilee A Baker, Linnea Bostrom, Yoon Ha Choi           ##
 ##                Vicente Velasco, Sarah L. Eddy, and Elli J. Theobald(1)                 ###
 ##                1:To whom correspondence should be addressed: ellij@uw.edu              ###
@@ -21,9 +21,9 @@
 
                 ## Part B-1: Getting survey and grade book files ----
 ### data processing ####
-master_folder <- "C:/xxx "  
-file_paths <- dir_ls(path = master_folder, 
-                     regexp = "*\\.xlsx$", 
+DataStorage_folder <- "C:\\~path\\Data\01.ReadyToProcess\\RawData"  
+file_paths <- dir_ls(path = DataStorage_folder, 
+                     regexp = "*\\survey.csv$",   # searching for survey data
                      recurse = TRUE)  #save all files paths
 print(file_paths) #checking if we saved all survey files
 
@@ -101,8 +101,8 @@ SurveyData[, 74] <- 7 - SurveyData[, 74] # reverse coded: engagement_7
 SurveyData$Engage_Avg_Adj <- rowMeans(SurveyData[, c(68, 69, 72, 73, 74, 75)], na.rm = TRUE)  #engagement
 
 # importing Gradebook files      
-grade_paths <- dir_ls(path = master_folder, 
-                     regexp = "Simplified Gradebook.*\\.csv$", 
+grade_paths <- dir_ls(path = DataStorage_folder, 
+                     regexp = "Simplified Gradebook.*\\.csv$",   #searching for gradebook data
                      recurse = TRUE)
 # Define a function to process each data file
 process_grade <- function(file_path) {
@@ -288,8 +288,54 @@ MasterMerge <- left_join(MasterMerge, gender_category, by = "STU_ID")
 
                     ## Part B-3: Generating Measurement Invariance Evidence ----
 
-# Generating a function that run measurement invariance tests through all identity groups 
-MI_test <- function(construct) {
+### Step 1: getting multi-group CFA evidence, starting from the full item list
+# Getting the full item list to begin with
+constructs <- list(
+  Competition = paste0("Competition_", 1:8),
+  RelevanceHelp = paste0("RelevanceHelp_", 1:6),
+  Trust = paste0("Trust_", 1:12),
+  Mastery = paste0("Mastery_", 1:6),
+  Belongingness = paste0("Belongingness_", 1:4),
+  SelfEfficacy = paste0("SelfEfficacy_", 1:4),
+  Control = paste0("Control_", 1:8),
+  Value = paste0("Value_", 1:6)
+)
+
+# Generating the model specification (the measurement model) for running CFA
+build_model_cfa <- function(name, items) {
+  paste0(name, " =~ ", paste(items, collapse = " + "))
+}
+
+# Use the measurement model to run CFA
+fit_cfa <- function(items, name, data) {
+  cfa(build_model_cfa(name, items), data = data,
+      estimator = "MLR")
+}
+
+# Call the function and run the initial multi-group CFA with the full list (using competition by first-generation status as an example)
+MasterMerge_FGN <- MasterMerge[which(MasterMerge$FirstGen == "First Generation"),]      #Disaggregate the data by first-generation status, this is equivalent to using "group = " function in CFA
+MasterMerge_CGN <- MasterMerge[which(MasterMerge$FirstGen == "Continuing Generation"),]    
+# FGN 
+comp_v1_FGN <- fit_cfa(constructs$Competition, "Competition", data = MasterMerge_FGN)   #Run the CFA function for FGN
+fitMeasures(comp_v1_FGN, c("cfi", "tli", "rmsea", "srmr"))   #Displaying fitting indices
+std <- standardizedSolution(comp_v1_FGN)   #Getting standardized factor loading 
+mi_v1_FGN <- modindices(comp_v1_FGN, sort. = TRUE)  #Getting modification indices and find the highest MI
+# CGN
+comp_v1_CGN <- fit_cfa(constructs$Competition, "Competition", data = MasterMerge_CGN) #Run the CFA function for CGN
+fitMeasures(comp_v1_CGN, c("cfi", "tli", "rmsea", "srmr"))   #Displaying fitting indices
+std <- standardizedSolution(comp_v1_CGN)   #Getting standardized factor loading 
+mi_v1_FGN <- modindices(comp_v1_CGN, sort. = TRUE)  #Getting modification indices and find the highest MI
+
+# Examining factor loading, indices, and modification indices for residual covar and decide which items to remove. 
+# For example, the next item to remove is Competition_4
+comp_items_v2 <- setdiff(constructs$Competition, "Competition_4")  # Getting the measurement model without Competition_4
+# Then, repeat the process again for measurement model without Competition_4
+# The final measurement model after Stage 1 is Competition_2,3,5,6,7,8
+
+### Stage 2: Getting measurement Invariance evidence from both chi^2 and changes in indices approaches
+
+# Option 1: Generating a function that run measurement invariance tests based on chi^2 tests through all identity groups (just for reference)
+MI_test_chi <- function(construct) {
   groups <- list(   #this step defines all identity groups
     FirstGen = list(data = SurveyData, var = "FirstGen"),
     Gender = list(data = SurveyData, var = "gender_cat"),
@@ -310,71 +356,49 @@ MI_test <- function(construct) {
   return(results)
 }
 
-# Run this function to find the best fit with MI evidence   
-# The latent measurement models start with measurement models that satisfy the whole-group CFA (see comments above about CFA)
-# Adjust the latent measurement model iteratively
-# Note: we used survey data "SurveyData" to get MI evidence
+# Option 2 (making final decision from this option): Generating a function that run measurement invariance tests based on changes in fitting indices and dMACS (this function is much slower to run, so one grouping variable at a time)
+MI_test_index <- function(items, name, groupings) {
+  model <- paste0(name, " =~ ", paste(items, collapse = " + "))
+  fit_mg <- function(d, g, equal = "", partial = "")
+    cfa(model, data = d, group = g, group.equal = equal, group.partial = partial,
+        estimator = "MLR", missing = "fiml", std.lv = TRUE)
+  idx <- c("cfi", "rmsea", "srmr")
+  
+  do.call(rbind, lapply(names(groupings), function(gr) {
+    d <- groupings[[gr]]$data; g <- groupings[[gr]]$var
+    d <- d[!is.na(d[[g]]), ]; d[[g]] <- as.character(d[[g]])
+    
+    fc <- fitMeasures(fit_mg(d, g), idx)
+    fm <- fitMeasures(fit_mg(d, g, "loadings"), idx)
+    fs <- fitMeasures(fit_mg(d, g, c("loadings", "intercepts")), idx)
+    
+    # dMACS: free one item's loading + intercept, compare each group with the largest
+    dmacs <- sapply(items, function(it) {
+      f   <- fit_mg(d, g, c("loadings", "intercepts"), c(paste0(name, "=~", it), paste0(it, "~1")))
+      est <- lavInspect(f, "est"); labs <- lavInspect(f, "group.label")
+      ref <- which.max(unlist(lavInspect(f, "nobs")))
+      v <- tapply(d[[it]], d[[g]], var, na.rm = TRUE)[labs]
+      n <- tapply(!is.na(d[[it]]), d[[g]], sum)[labs]
+      sdp <- sqrt(sum((n - 1) * v) / sum(n - 1))
+      max(sapply(setdiff(seq_along(labs), ref), function(k) {
+        dl <- est[[ref]]$lambda[it, 1] - est[[k]]$lambda[it, 1]
+        dn <- est[[ref]]$nu[it, 1] - est[[k]]$nu[it, 1]
+        sqrt((dn + dl * est[[k]]$alpha[1, 1])^2 + dl^2 * est[[k]]$psi[1, 1]) / sdp
+      }))
+    })
+    
+    data.frame(grouping = gr,
+               config_cfi = fc[["cfi"]], config_rmsea = fc[["rmsea"]], config_srmr = fc[["srmr"]],
+               metric_dCFI = fm[["cfi"]] - fc[["cfi"]], metric_dRMSEA = fm[["rmsea"]] - fc[["rmsea"]],
+               scalar_dCFI = fs[["cfi"]] - fm[["cfi"]], scalar_dRMSEA = fs[["rmsea"]] - fm[["rmsea"]],
+               max_dMACS = max(dmacs), worst_item = names(which.max(dmacs)))
+  }))
+}
+# Run Competition after Stage 1 for first-generation status
+mi_summary(c("Competition_2", "Competition_3", "Competition_5", "Competition_6", "Competition_7", "Competition_8"), "Competition", groupings = "FirstGen")
+# Examining changes in fitting indices and dMACS from results
+# The final measurement model after Stage 2 is Competition_2,6,7,8
 
-# competition
-comp <- ' Competition =~  Competition_2 + Competition_6 + Competition_7 + Competition_8 '  #this is the final measurement model with MI evidence. 
-base <- cfa(comp, data = SurveyData) #running CFA again
-lavaan::summary(base, fit.measures = TRUE, standardized = TRUE) #getting CFA indices
-MI_test(comp)  #using the function to run all MI models and getting model comparison results. 
-
-# relevance
-relev <- ' Relevance =~  RelevanceHelp_2 + RelevanceHelp_3 + RelevanceHelp_4 + RelevanceHelp_5 + RelevanceHelp_6 ' #this is the final measurement model with MI evidence. 
-base <- cfa(relev, data = SurveyData)
-lavaan::summary(base, fit.measures = TRUE, standardized = TRUE)
-MI_test(relev)
-
-# trust
-trust <- ' Trust =~ Trust_1 + Trust_3 + Trust_4 + Trust_5 + Trust_8 +  Trust_11 + Trust_12 ' #this is the final measurement model with MI evidence. 
-base <- cfa(trust, data = SurveyData)
-lavaan::summary(base, fit.measures = TRUE, standardized = TRUE)
-MI_test(trust)
-
-# mastery
-mastry <- ' Mastery =~ Mastery_2 +  Mastery_4 + Mastery_6 ' #this is the final measurement model with MI evidence. 
-base <- cfa(mastry, data = SurveyData)
-lavaan::summary(base, fit.measures = TRUE, standardized = TRUE)
-MI_test(mastry)
-
-# belongingness
-belong <- ' Belongingness =~  Belongingness_2 + Belongingness_3 + Belongingness_4 ' #this is the final measurement model with MI evidence. 
-base <- cfa(belong, data = SurveyData)
-lavaan::summary(base, fit.measures = TRUE, standardized = TRUE)
-MI_test(belong)
-
-# id threat
-#NOTE: Identity threat items don't fit well, even with the whole-group CFA, so we dropped this construct
-id_threat <- ' Id_Threat =~ IdThreat_1 + IdThreat_2 + IdThreat_3 '
-base <- cfa(id_threat, data = SurveyData)
-lavaan::summary(base, fit.measures = TRUE, standardized = TRUE)
-MI_test(id_threat)
-
-# self efficacy
-self_efficacy <- ' Self_Efficacy =~ SelfEfficacy_1 + SelfEfficacy_2 + SelfEfficacy_3 + SelfEfficacy_4 ' #this is the final measurement model with MI evidence. 
-base <- cfa(self_efficacy, data = SurveyData)
-lavaan::summary(base, fit.measures = TRUE, standardized = TRUE)
-MI_test(self_efficacy)
-
-# control
-control <- ' Control =~  Control_3 +  Control_5 + Control_6 + Control_8 ' #this is the final measurement model with MI evidence. 
-base <- cfa(control, data = SurveyData)
-lavaan::summary(base, fit.measures = TRUE, standardized = TRUE)
-MI_test(control)
-
-# See SI Table S4 for fitting indices.
-# See SI Tables S5-S12 for MI evidence
-
-
-
-
-# engagement
-engagement <- ' Engagement =~ Engagement_1 + Engagement_2 + Engagement_3 + Engagement_4  '
-base <- cfa(engagement, data = SurveyData)
-lavaan::summary(base, fit.measures = TRUE, standardized = TRUE)
-MI_test(engagement)
 
 # Using the MI evidence to generate weighted average latent measure
 MasterMerge <- MasterMerge %>%
@@ -410,6 +434,7 @@ MasterMerge <- MasterMerge %>%
 
 ### Generating data distribution (Fig 1B) ####
 # We use a summarizing table with one instructor per row, with institution address information included
+summary <- read.csv("C:\\~path~\\summary.csv")  # the classroom-level summary of basic sample information
 summary <- summary %>%
   mutate(full_location = paste(university, city, state, "USA", sep = ", "))  #getting institutions' full address
 

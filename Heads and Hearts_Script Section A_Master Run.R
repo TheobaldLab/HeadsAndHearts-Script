@@ -1,6 +1,6 @@
 ####                                                                                       
 ###   The Heads and Hearts of Reducing Educational Inequities in Undergraduate STEM         #
-###   Author list: Shangmou Xu, Annie Colgan, Carly A. Busch, Madison Meuler,              ##
+###   Author list: Shangmou Xu, Anne M. Colgan, Carly A. Busch, Madison Meuler,             ##
 ##                Rachel B. Potter, Emilee A Baker, Linnea Bostrom, Yoon Ha Choi           ##
 ##                Vicente Velasco, Sarah L. Eddy, and Elli J. Theobald(1)                 ###
 ##                1:To whom correspondence should be addressed: ellij@uw.edu              ###
@@ -67,8 +67,10 @@ library(wec)
 
 # Loading data frames and RDS files
 MasterMerge <- read.csv("C:\\~path~\\MASTER_MERGE.csv")    # the student-level Master data with survey, gradebook, and video data
-combined_LOO <- read.csv("C:\\~path~\\combined_LOO")  # the classroom-level prediction output data and simulation output data with the classes that are within our main sample
-combined_out <- read.csv("C:\\~path~\\combined_out")  # the classroom-level prediction output data with our out-of-sample classes
+combined_LOO <- read.csv("C:\\~path~\\combined_LOO.csv")  # the classroom-level prediction output data and simulation output data with the classes that are within our main sample
+combined_out <- read.csv("C:\\~path~\\combined_out.csv")  # the classroom-level prediction output data with our out-of-sample classes
+combined_all <- read.csv("C:\\~path~\\combined_all.csv")  # the classroom-level prediction output data with both LOO and out-of-sample classes
+summary <- read.csv("C:\\~path~\\summary.csv")  # the classroom-level summary of basic sample information
 
 All_CGN <- readRDS("C:\\~path~\\All_CGN.RDS") # the BSEM output for CGN students
 All_FGN <- readRDS("C:\\~path~\\All_FGN.RDS")  # the BSEM output for FGN students
