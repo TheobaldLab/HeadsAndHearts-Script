@@ -1,10 +1,10 @@
 ####                                                                                       
 ###   The Heads and Hearts of Reducing Educational Inequities in Undergraduate STEM         #
-###   Author list: Shangmou Xu, Anne M. Colgann, Carly A. Busch, Madison Meuler,           ##
+###   Author list: Shangmou Xu, Anne M. Colgan, Carly A. Busch, Madison Meuler,           ##
 ##                Rachel B. Potter, Emilee A Baker, Linnea Bostrom, Yoon Ha Choi           ##
 ##                Vicente Velasco, Sarah L. Eddy, and Elli J. Theobald(1)                 ###
 ##                1:To whom correspondence should be addressed: ellij@uw.edu              ###
-#                             Date: Oct. 20th, 2026                                       ###
+#                             Date: Dec. 18th, 2026                                       ###
 ####
 
 
@@ -31,7 +31,7 @@ practice_names <- tibble(
                      , "Inclusive climate messaging", "Affirming language", "Biology", "Chemistry"))
 included_vars_metadata <- metadata %>%
   left_join(practice_names, by = c(variable_name = "practice"))%>%
-  relocate(practice_names, .before = group)%>%
+  relocate(practice_names, .before = group)
   
   
   included_vars_metadata 
@@ -75,7 +75,7 @@ standardized_data <- joined_data %>%
     PctStuWorking = TimeStuWorking/AdjTimeClass,
     PctStuWorkingAlone = TimeStuWorkingAlone/AdjTimeClass,
     PctStuWorkingTogether = TimeStuWorkingTogether/AdjTimeClass,
-    WorkSheetPerHr = 3600*WorkSheet/AdjTimeClass,  #class time is recorded in second, multiplied by 300 to have these measures by hours. 
+    WorkSheetPerHr = 3600*WorkSheet/AdjTimeClass,  #class time is recorded in second, multiplied by 3600 to have these measures by hours. 
     TotalQuestionPerHr = 3600*TotalQuestion/AdjTimeClass,
     MCPerHr = 3600*CountMC/AdjTimeClass,
     OpenEndedPerHr = 3600*CountOpenEnded/AdjTimeClass,
@@ -103,8 +103,9 @@ binary_data <- standardized_data %>%
     FirstGen = ifelse(FirstGen == "First Generation", 1, 0),
     high_structure = ifelse(overall_structure == "high", 1, 0),
     moderate_structure = ifelse(overall_structure == "moderate", 1, 0),
-    low_structure = ifelse(overall_structure == "low", 1, 0))
-
+    low_structure = ifelse(overall_structure == "low", 1, 0),
+    biology = ifelse(Discipline == "Biology", 1, 0),
+    chemistry = ifelse(Discipline == "chemistry", 1, 0))
 
 # Define instructor practice vars for later use
 instructor_practice_vars <-c("adjusted_grading", "exam_drop", "exam_retake_policy", "percent_exam",
@@ -139,17 +140,17 @@ class_mean_constructs <- student_level_data %>%
   mutate(stat = "class_mean")%>%
   bind_rows(first_gen_constructs)
 #instructor level data
-instructor_practices <- student_level_data%>%
+instructor_practices <- student_level_data%>%    # we remove courses without syllabi, exams, and has fewer than 50 students. 
   select(Class_id, all_of(practice_vars))%>% #select relevant class vars
   distinct()%>% #collapse from student level to class level - one entry per class
   left_join(class_mean_constructs, by = "Class_id")%>% #join with class mean constructs
-  filter(number_of_exams > 0)%>% #removing two courses that don't have exams
-  filter(is.na(number_of_exams)==FALSE)%>% # removing four courses with  no syllabi data
-  filter(Enrollment >= 50 )%>% #removing courses with fewer than 50 students
   group_by(stat, construct)%>%
   mutate(rank = rank(desc(value)),#rank each class
          rank = ifelse(stat == "difference", 40-rank, rank))%>% #reverse difference rank so smallest inequity is highest ranked (lowest value)
   ungroup()
+
+
+
 
 
 # Checking preliminary distributions
@@ -183,7 +184,7 @@ print(icc_mastery)
 
                             ## Part G-2: Selecting top-five and bottom-five classes  ----
 
-### Create visual comparison of ranking based on first gen mean, overall mean, continuing gen mean, and difference (inequity between first and continuing generation) ####
+### Create visual comparison of ranking based on first gen mean, overall mean, continuing gen mean, and difference (inequity between first and continuing generation) See Fig S10 ####
 environment_construct <- c("TrustMI", "CompMI", "MasteryMI", "RelevMI")
 
 instructor_practices %>%    
@@ -287,7 +288,7 @@ add_cat_fun <- function(instructor_practices, chosen_construct){
   
 }
 
-### Generating Top five and bottom five rank table ####
+### Generating Top five and bottom five rank table; Table S38 ####
 construct_list <- c("TrustMI", "CompMI", "RelevMI", "MasteryMI")
 
 rank_table <- tibble(
@@ -405,7 +406,7 @@ rank_table%>%
 
 rank_table %>% write_csv(here("data-out", "rank_table.csv"))
 
-# Heat Map (Fig S11)
+# Heat Map (Fig S10)
 construct_list <- c("TrustMI", "CompMI", "MasteryMI", "RelevMI")
 construct_names <- c("TrustMI" = "Trust", "CompMI" = "Competition", "MasteryMI" = "Mastery", "RelevMI" = "Relevance")
 
@@ -427,10 +428,10 @@ instructor_practices %>%
         legend.position = "blank",
         strip.text = element_text(size = 24))+
   labs(y = "Class ID", x = "Potential ranking metrics")
-ggsave(here("plots","choose.png"),  width = 8, height = 6)
+ggsave(here("plots","choose_2.png"),  width = 8, height = 6)
 
 
-# Histogram Figure (Fig S12)
+# Histogram Figure (Fig S11)
 #class ids and category: top five, bottom five, other
 categories <- observed %>%
   select(construct, Class_id, category)%>%
@@ -590,9 +591,9 @@ rank_more_extreme_fun <- function(x){
 # Define groups
 grading <- c("adjusted_grading", "exam_drop", "exam_retake_policy", "percent_exam", "number_of_exams")
 inclusive_climate <- c("CourseLogisticsPerHr", "AffirmingLanguagePerHr", "InclusiveClimatePerHr", "SharingExp")
-scaffolding <- c("StuDiscussPerQ", "StuExplainPerQ", "Groupwork_CollabPerHr", "high_structure", "moderate_structure", "low_structure", "TotalQuestionPerHr" )
+ActiveLearning <- c("StuDiscussPerQ", "StuExplainPerQ", "Groupwork_CollabPerHr", "high_structure", "moderate_structure", "low_structure", "TotalQuestionPerHr" )
 control_vars <- c("Enrollment", "class_median_exam", "biology", "chemistry", "physics")
-practice_order <- c(grading, scaffolding, inclusive_climate, control_vars)
+practice_order <- c(grading, ActiveLearning, inclusive_climate, control_vars)
 
 
 # calculate the min and max of the bootstrap for each practice and construct -- this is the whole table
@@ -606,7 +607,7 @@ min_max_boots <- bootstrapped %>%
   select(practice, range_of_null_distribution)
 
 rt_results <- bootstrapped %>% 
-  expand_grid(constructs)%>%
+  expand_grid(bootstrapped, construct = constructs)%>%
   mutate(sample = as.character(sample))%>%
   bind_rows(observed_means %>% rename(sample = category)) %>% #combine boots and obs
   group_by(practice, construct)%>%
@@ -618,7 +619,7 @@ rt_results <- bootstrapped %>%
   left_join(practice_names, by = "practice")%>%
   left_join(min_max_boots, by = "practice")%>%
   mutate(group = ifelse(practice %in% grading, "grading", 
-                        ifelse(practice %in% scaffolding, "scaffolding", 
+                        ifelse(practice %in% ActiveLearning, "ActiveLearning", 
                                ifelse(practice %in% inclusive_climate, "inclusive climate",
                                       ifelse(practice %in% control_vars, "course characteristics", NA)))))%>%
   mutate(practice = factor(practice, levels = practice_order ))%>%
@@ -703,7 +704,7 @@ plot_effect_size_fun <- function(rt_results, chosen_construct, name){
   
   #plot
   ordered_results %>%
-    ggplot(aes(y = practice_names, x = rank - 5000, color = group, fill = group, alpha = significance, pattern = significance, pattern_fill = , pattern_colour = dummy_var ))+
+    ggplot(aes(y = practice_names, x = rank - 5000, color = group, fill = group, alpha = significance, pattern = significance, pattern_colour = dummy_var ))+
     
     #lines at 5 and 95 percentiles
     geom_vline(xintercept = 0.45, color = "grey", alpha = 0.6, linetype = "dashed", size = 1)+
@@ -733,7 +734,7 @@ plot_effect_size_fun <- function(rt_results, chosen_construct, name){
 }
 
 # Competition
-plot_effect_size_fun(rt_results, "CompMI", "Percieved competition")
+plot_effect_size_fun(rt_results, "CompMI", "Perceived competition")
 
 # Mastery
 plot_effect_size_fun(rt_results, "MasteryMI", "Mastery goal orientation")
@@ -745,7 +746,7 @@ plot_effect_size_fun(rt_results, "RelevMI", "Relevance to helping others")
 plot_effect_size_fun(rt_results, "TrustMI", "Instructor trust")
 
 
-### Reporting full results as Tables and Figures ####
+### Reporting full results as Tables and Figures See Tables S39 to S42; Fig S12 to S16####
 
 # Top Five Table
 grading_order_top5 <- rt_comp_results %>%
@@ -760,13 +761,13 @@ inclusive_order_top5 <- rt_mastery_results%>%
   arrange(abs(rank))%>%
   pull(practice_names)
 
-scaffolding_order_top5 <- rt_mastery_results%>%
+ActiveLearning_order_top5 <- rt_mastery_results%>%
   filter(sample == "top five")%>%
-  filter(group == "scaffolding")%>%
+  filter(group == "ActiveLearning")%>%
   arrange(abs(rank))%>%
   pull(practice_names)
 
-practice_order <- c("Enrollment", "Class median exam score", "Biology", "Chemistry", "Physics", grading_order_top5, scaffolding_order_top5, inclusive_order_top5)
+practice_order <- c("Enrollment", "Class median exam score", "Biology", "Chemistry", "Physics", grading_order_top5, ActiveLearning_order_top5, inclusive_order_top5)
 
 rt_results %>%
   
@@ -810,13 +811,13 @@ inclusive_order_bottom5 <- rt_trust_results %>%
   arrange(abs(percent_rank - 0.5))%>%
   pull(practice_names)
 
-scaffolding_order_bottom5 <-  rt_trust_results %>%
+ActiveLearning_order_bottom5 <-  rt_trust_results %>%
   filter(sample == "bottom five")%>%
-  filter(group == "scaffolding")%>%
+  filter(group == "ActiveLearning")%>%
   arrange(abs(percent_rank - 0.5))%>%
   pull(practice_names)
 
-practice_order <- c("Enrollment", "Class median exam score", "Biology", "Chemistry", "Physics", grading_order_bottom5, scaffolding_order_bottom5, inclusive_order_bottom5)
+practice_order <- c("Enrollment", "Class median exam score", "Biology", "Chemistry", "Physics", grading_order_bottom5, ActiveLearning_order_bottom5, inclusive_order_bottom5)
 
 
 rt_results %>%
@@ -850,7 +851,7 @@ rt_results %>%
 
 
                  ##  Part G-4: Instructor effects on Active Learning Intensity  ----
-data <- read.csv("ALInstructorEffects_df_26mar.csv")
+instructor_effect <- read.csv("C:\\~path~\\ALInstructorEffects.csv")
 
 ### Summary statistics ----
 
@@ -861,9 +862,9 @@ summary_tbl <- do.call(rbind, lapply(c("sum_TotalQuestionPerHr", "sum_PctMC",
                                        "sum_StuQuestionPerHr"),
                                      function(x){
                                        tmp <- c(x,
-                                                mean(data[[x]], na.rm=T),
-                                                sd(data[[x]], na.rm=T),
-                                                range(data[[x]], na.rm=T)) |> 
+                                                mean(instructor_effect[[x]], na.rm=T),
+                                                sd(instructor_effect[[x]], na.rm=T),
+                                                range(instructor_effect[[x]], na.rm=T)) |> 
                                          as.data.frame() |> t()
                                        rownames(tmp) <- NULL
                                        colnames(tmp) <- c("practice", "mean", "sd", "min", "max")
@@ -887,7 +888,7 @@ table1 <- table1 |> dplyr::select(practice, mean_sd, range)
 
 ### Regressions: student work time ~ instructor practices ----
 
-summary(lm(sum_PctStuWorking ~ sum_TotalQuestionPerHr, data = data))
+summary(lm(sum_PctStuWorking ~ sum_TotalQuestionPerHr, data = instructor_effect))
 
 stu_work_output <- do.call(rbind, lapply(c("sum_TotalQuestionPerHr", "sum_PctMC", 
                                            "sum_PctStuDiscuss", "sum_PctStuAnswer",
@@ -898,7 +899,7 @@ stu_work_output <- do.call(rbind, lapply(c("sum_TotalQuestionPerHr", "sum_PctMC"
                                            mod_out <- as.data.frame(summary(
                                              lm(formula = as.formula(
                                                paste0("sum_PctStuWorking ~", x )),
-                                               data = data))$coefficients)
+                                               data = instructor_effect))$coefficients)
                                            colnames(mod_out) <- c("est", "se", "tval", "pval")
                                            mod_out$variable <- x
                                            mod_out$predictor <- rownames(mod_out)
@@ -906,7 +907,7 @@ stu_work_output <- do.call(rbind, lapply(c("sum_TotalQuestionPerHr", "sum_PctMC"
                                            mod_out$r.squared <- summary(
                                              lm(formula = as.formula(
                                                paste0("sum_PctStuWorking ~", x )),
-                                               data = data))$r.squared
+                                               data = instructor_effect))$r.squared
                                            mod_out <- mod_out |> dplyr::select(variable, predictor, everything())
                                            return(mod_out)
                                          }))
@@ -914,10 +915,10 @@ stu_work_output <- do.call(rbind, lapply(c("sum_TotalQuestionPerHr", "sum_PctMC"
 
 stu_work_output |> filter(predictor != "(Intercept)" & pval < .05)
 #write.csv(x = stu_work_output, file = "TableG1_regression_results.csv", row.names = F)
-
+## Tables S43 and S44
 
 ### Figure: forest plot of regression results ----
-# Table S18
+## Fig S17
 stu_work_output|> 
   filter(predictor != "(Intercept)") |>
   mutate(psig = ifelse(pval < .05, "sig", "nonsig")) |>

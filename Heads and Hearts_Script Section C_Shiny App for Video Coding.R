@@ -4,7 +4,7 @@
 ##                Rachel B. Potter, Emilee A Baker, Linnea Bostrom, Yoon Ha Choi           ##
 ##                Vicente Velasco, Sarah L. Eddy, and Elli J. Theobald(1)                 ###
 ##                1:To whom correspondence should be addressed: ellij@uw.edu              ###
-#                             Date: Oct. 20th, 2026                                       ###
+#                             Date: Dec. 18th, 2026                                       ###
 ####
 
 
@@ -152,7 +152,7 @@ MasterMerge <- MasterMerge %>%
     DiscussionPH = StuDiscuss*3600 / (TimeClass - TimeTechIssue), # discussion section per h
     ActiveLevel = case_when(
       Active < 0.33 ~ "Low",
-      Active >= 0.33 ~"MidHigh"
+      Active >= 0.33 ~"High"
     )
   )
 

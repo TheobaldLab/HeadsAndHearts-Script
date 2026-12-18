@@ -4,7 +4,7 @@
 ##                Rachel B. Potter, Emilee A Baker, Linnea Bostrom, Yoon Ha Choi           ##
 ##                Vicente Velasco, Sarah L. Eddy, and Elli J. Theobald(1)                 ###
 ##                1:To whom correspondence should be addressed: ellij@uw.edu              ###
-#                             Date: Oct. 20th, 2026                                       ###
+#                             Date: Dec. 18th, 2026                                       ###
 ####
 
 
@@ -61,7 +61,7 @@ for (class_name in all_classes) {
   ))
 }
 
-# See SI Table S28
+# See SI Table S36 and S37
 
 
                             ##  Part F-2: Simulation  ----
@@ -88,7 +88,11 @@ RunPredict_FGN <- function(data, class, RDS_FGN, RDS_CGN, pct, constructs) {
   # Generate percentage change as fixed percentage
   for (construct in constructs) {
     new_values <- data_FGN[[construct]] * (1 + pct)
+    if (construct == "Active") {
+      data_FGN[[construct]] <- pmin(new_values, 1)
+    } else {
     data_FGN[[construct]] <- pmin(new_values, 6)
+    }
   }
   
   # Remove rows with NA values
@@ -101,8 +105,8 @@ RunPredict_FGN <- function(data, class, RDS_FGN, RDS_CGN, pct, constructs) {
   }
   
   # Run predictions
-  pred_FGN <- tail(pred_FGN, 1000)   
   pred_FGN <- blavPredict(RDS_FGN, newdata = data_FGN, type = "yhat")
+  pred_FGN <- tail(pred_FGN, 1000)
   construct_names <- as.character(colnames(pred_FGN[[1]]))
   
   fgn_means <- sapply(1:length(construct_names), function(i) {
@@ -113,8 +117,8 @@ RunPredict_FGN <- function(data, class, RDS_FGN, RDS_CGN, pct, constructs) {
   colnames(fgn_df) <- construct_names
   fgn_df$FirstGen <- "First Generation" 
   
-  pred_CGN <- tail(pred_CGN, 1000)   
   pred_CGN <- blavPredict(RDS_CGN, newdata = data_CGN, type = "yhat")
+  pred_CGN <- tail(pred_CGN, 1000)
   cgn_means <- sapply(1:length(construct_names), function(i) {
     rowMeans(sapply(pred_CGN, function(mat) mat[,i]))
   })
@@ -126,9 +130,22 @@ RunPredict_FGN <- function(data, class, RDS_FGN, RDS_CGN, pct, constructs) {
   
   # Calculate MI composites
   prediction_means <- prediction_means %>%
+    mutate(
+      CompMI = (Competition_2 + Competition_6*1.37 + Competition_7*1.37 + Competition_8*1.20) / 4.94,
+      RelevMI = (RelevanceHelp_2 + RelevanceHelp_3*.993 + RelevanceHelp_4*.999 +
+                   RelevanceHelp_5*1.007 + RelevanceHelp_6*.986) / 4.985,
+      TrustMI = (Trust_1 + Trust_3*1.013 + Trust_4*1.010 + Trust_5*1.256 +
+                   Trust_8*1.275 + Trust_11*1.192 + Trust_12*1.144) / 7.89,
+      MasteryMI = (Mastery_2 + Mastery_4*1.190 + Mastery_6*1.122) / 3.312,
+      BelongMI = (Belongingness_2 + Belongingness_3*1.120 + Belongingness_4*1.109) / 3.229,
+      SelfEfficacyMI = (SelfEfficacy_1 + SelfEfficacy_2*1.023 + SelfEfficacy_3*1.067 +
+                          SelfEfficacy_4*0.924) / 4.014,
+      ControlMI = (Control_3 + Control_5*1.028 + Control_6*0.977 + Control_8*0.928) / 3.933,
+      ValueMI = (Value_1 + Value_2*1.095 + Value_6*0.985) / 3.08
+    ) %>%
     select(CompMI, RelevMI, TrustMI, MasteryMI, BelongMI, SelfEfficacyMI, ControlMI, ValueMI,
            z_aveExam, Active, Class, FirstGen)
-  
+
   return(prediction_means)
 }
 
@@ -255,15 +272,15 @@ fig4a <- fig4a +
 
 
 # Fig 4b  --  this figure scanned simulated results from 5% to 30% in increments of 5%
-summary <- read.csv("SimuResults.csv")   #reading saved simulation results
-summary$Construct <- factor(summary$Construct, levels = c(
+simulation <- read.csv("C:\\~path~\\SimuResults.csv")   #reading saved simulation results
+simulation$Construct <- factor(simulation$Construct, levels = c(
   "Competition",
   "Mastery",
   "Relevance",
   "Trust",
   "Active Learning"
 ))
-fig4b <- ggplot(combined_LOO, aes(x = Percentage, y = Ineq_mean, color = Construct, group = Construct)) +
+fig4b <- ggplot(simulation, aes(x = Percentage, y = Ineq_mean, color = Construct, group = Construct)) +
   geom_line(linewidth = 1.2) +
   geom_point(size = 3) +
   labs(x = "Intervention (%)", y = "Inequity in Exam Score", color = "Simulation Construct") +
@@ -283,7 +300,7 @@ fig4b <- fig4b +
 
 
 # Figure 4c --  this figure compares different hypothetical intervention strategies within each selected classroom
-avg_row <- summary %>%
+avg_row <- simulation %>%
   summarise(
     Ineq_ori = mean(Ineq_ori, na.rm = TRUE),   #original inequity
     Ineq_climate_20 = mean(Ineq_climate_20, na.rm = TRUE),   #shift selected heart construct by 20%
@@ -297,7 +314,7 @@ avg_row <- summary %>%
     ID = "Average"
   )
 
-df2 <- bind_rows(combined_LOO, avg_row)
+df2 <- bind_rows(simulation, avg_row)
 df2 <- df2 %>%
   filter(Class != "Average") %>%
   arrange(Ineq_ori) %>%

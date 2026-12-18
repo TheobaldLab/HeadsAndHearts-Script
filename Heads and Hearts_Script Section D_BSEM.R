@@ -4,7 +4,7 @@
 ##                Rachel B. Potter, Emilee A Baker, Linnea Bostrom, Yoon Ha Choi           ##
 ##                Vicente Velasco, Sarah L. Eddy, and Elli J. Theobald(1)                 ###
 ##                1:To whom correspondence should be addressed: ellij@uw.edu              ###
-#                             Date: Oct. 20th, 2026                                       ###
+#                             Date: Dec. 18th, 2026                                       ###
 ####
 
 
@@ -36,7 +36,7 @@ selfEfficacy ~ relevance + competition + mastery + trust
 control ~ relevance + competition + mastery + trust 
 value ~ relevance + competition + mastery + trust 
 
-#Instructor ID fixed effect models
+#Instructor ID 
 mastery ~ Class 
 trust ~ Class 
 relevance ~ Class 
@@ -60,11 +60,13 @@ MasterMerge_Hispanic <- MasterMerge[which(MasterMerge$race_cat == "Hispanic"),]
 MasterMerge_Other <- MasterMerge[which(MasterMerge$race_cat == "Other URM"),]
 
 
-# run BSEM for sample by FGN status, gender identity, and racial identity
+# run BSEM for sample by FGN status, gender identity, and racial identity, weak defult prior
 All_FGN <- bsem(bsem_full, data = MasterMerge_FGN, burnin = 1000, sample = 2000, n.chains = 4, bcontrol = list(cores = 6))  #1000 warm-ups and 2000 iteration with 4 chains. use 6 cores. 
 All_CGN <- bsem(bsem_full, data = MasterMerge_CGN, burnin = 1000, sample = 2000, n.chains = 4, bcontrol = list(cores = 6))
 saveRDS(All_FGN, file = "All_FGN.RDS")  #save the fitted BSEM in an RDS file, for further use
 saveRDS(All_CGN, file = "All_CGN.RDS")
+summary(All_FGN, fit.measures = TRUE)
+summary(All_CGN, fit.measures = TRUE)
 
 All_Male <- bsem(bsem_full, data = MasterMerge_Male, burnin = 1000, sample = 2000, n.chains = 4, bcontrol = list(cores = 6))
 All_Female <- bsem(bsem_full, data = MasterMerge_Female, burnin = 1000, sample = 2000, n.chains = 4, bcontrol = list(cores = 6))
@@ -83,7 +85,7 @@ saveRDS(All_Other, file = "All_Other.RDS")
 saveRDS(All_Black, file = "All_Black.RDS")
 
 
-# Display the results (Tables S14-S22; Figs S3-S6)
+# Display the results (Tables S23-S31; Figs S3-S6)
 summary(All_FGN)  #create results tables and diagrams based on results
 summary(All_CGN)
 summary(All_Male)

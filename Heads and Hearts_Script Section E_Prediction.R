@@ -4,7 +4,7 @@
 ##                Rachel B. Potter, Emilee A Baker, Linnea Bostrom, Yoon Ha Choi           ##
 ##                Vicente Velasco, Sarah L. Eddy, and Elli J. Theobald(1)                 ###
 ##                1:To whom correspondence should be addressed: ellij@uw.edu              ###
-#                             Date: Oct. 20th, 2026                                       ###
+#                             Date: Dec. 18th, 2026                                       ###
 ####
 
 
@@ -88,9 +88,9 @@ RunPredict <- function(data, RDS_FGN, RDS_CGN) {   #the function require the BSE
 }
 
 #BSEM without "Instructor1" 
-MasterMerge_FGN_noInstructor1 <- MasterMerge_FGN[which(MasterMerge_FGN$Instructor != "Instructor1"),]  #FGN data without instructor 1
-MasterMerge_CGN_noInstructor1 <- MasterMerge_CGN[which(MasterMerge_CGN$Instructor != "Instructor1"),]  #CGN data without instructor 1
-predict_Instructor1 <- MasterMerge[which(MasterMerge$Instructor == "Instructor1"),]  #getting data for instructor 1
+MasterMerge_FGN_noInstructor1 <- MasterMerge_FGN[which(MasterMerge_FGN$Class != "Instructor1"),]  #FGN data without instructor 1
+MasterMerge_CGN_noInstructor1 <- MasterMerge_CGN[which(MasterMerge_CGN$Class != "Instructor1"),]  #CGN data without instructor 1
+predict_Instructor1 <- MasterMerge[which(MasterMerge$Class == "Instructor1"),]  #getting data for instructor 1
 Instructor1_FGN <- bsem(bsem_full, data = MasterMerge_FGN_noInstructor1, burnin = 1000, sample = 2000, n.chains = 4, bcontrol = list(cores = 6))
 Instructor1_CGN <- bsem(bsem_full, data = MasterMerge_CGN_noInstructor1, burnin = 1000, sample = 2000, n.chains = 4, bcontrol = list(cores = 6))
 saveRDS(Instructor1_FGN, file = "Instructor1_FGN.RDS")
@@ -142,7 +142,7 @@ cat("Range OVL: [", round(min(df_LOO$OVL), 3), ",", round(max(df_LOO$OVL), 3), "
 ### Running the prediction ####
 
 # loop through all instructors
-MasterMerge_out <- read.csv("path")
+MasterMerge_out <- read.csv("C:\\~path~\\MASTER_MERGE_out.csv")
 instructors <- unique(MasterMerge_out$Instructor)  #MasterMerge_out is the main dataset for out-of-sample prediction
 results <- list()
 for (inst in instructors) {
@@ -156,9 +156,8 @@ combined_LOO <- read.csv("C:\\~path~\\combined_LOO.csv")  # the classroom-level 
 combined_out <- read.csv("C:\\~path~\\combined_out.csv")  # the classroom-level prediction output data with our out-of-sample classes
 combined_all <- read.csv("C:\\~path~\\combined_all.csv")  # the classroom-level prediction output data with both LOO and out-of-sample classes
 
-# Reporting 45-degree figure (predicted inequity vs actual inequity), see Fig. 4a for detail.  
+# Reporting 45-degree figure (predicted inequity vs actual inequity), see Fig. 3 for detail.  
 # The out-sample and LOO results are combined within one figure
-
 ggplot(combined_all, aes(x = Actual, y = Predicted, shape = Sample)) +   #sample type (LOO vs. out-sample) is labeled as Sample
   ylim(-0.2,1.5) +
   xlim(-0.5,1.5) +
@@ -204,7 +203,7 @@ ggplot(combined_all, aes(x = Actual, y = Predicted, shape = Sample)) +   #sample
   )
 
 ### Displaying prediction results
-# Fig. S7 - dot point with error bars: out sample
+# Fig. S8 - dot point with error bars: out sample
 df_long <- combined_out %>%   #reshape to long format
   pivot_longer(
     cols = c(Actual, Predicted),
@@ -295,9 +294,9 @@ contrasts(combined_LOO$Discipline.wec)
 disci.wec <- lm(AbsDiff ~ Discipline.wec, data = combined_LOO)
 summary(disci.wec)$coefficients
 # chem as the second omitted group to generate the coefficient for bio
-degree$Discipline.wec.c <- factor(degree$Discipline)
-contrasts(degree$Discipline.wec.c) <- contr.wec(degree$Discipline.wec.c, "Chemistry")
-contrasts(degree$Discipline.wec.c)
+combined_LOO$Discipline.wec.c <- factor(combined_LOO$Discipline)
+contrasts(combined_LOO$Discipline.wec.c) <- contr.wec(combined_LOO$Discipline.wec.c, "Chemistry")
+contrasts(combined_LOO$Discipline.wec.c)
 disci.wec.c <- lm(AbsDiff ~ Discipline.wec.c, data = combined_LOO)
 summary(disci.wec.c)$coefficients
 
@@ -308,10 +307,10 @@ contrasts(combined_LOO$Intensity.wec)
 inten.wec <- lm(AbsDiff ~ Intensity.wec, data = combined_LOO)
 summary(inten.wec)$coefficients
 # high as the second omitted group to generate the coefficient for low
-degree$Intensity.wec.h <- factor(degree$Intensity)
-contrasts(degree$Intensity.wec.h) <- contr.wec(degree$Intensity.wec.h, "High")
-contrasts(degree$Intensity.wec.h)
-inten.wec.h <- lm(AbsDiff ~ Intensity.wec.h, data = degree)
+combined_LOO$Intensity.wec.h <- factor(combined_LOO$Intensity)
+contrasts(combined_LOO$Intensity.wec.h) <- contr.wec(combined_LOO$Intensity.wec.h, "High")
+contrasts(combined_LOO$Intensity.wec.h)
+inten.wec.h <- lm(AbsDiff ~ Intensity.wec.h, data = combined_LOO)
 summary(inten.wec.h)$coefficients
 
 #Enrollment
@@ -361,4 +360,4 @@ ggplot(evaluation, aes(x = beta, y = reorder(Categories, order), color = model))
     )
   )
 
-# See Tables S24-S27 and Table S9 for outputs
+# See Tables S32-S35 and Table S7 for outputs

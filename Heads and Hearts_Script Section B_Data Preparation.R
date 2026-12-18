@@ -4,7 +4,7 @@
 ##                Rachel B. Potter, Emilee A Baker, Linnea Bostrom, Yoon Ha Choi           ##
 ##                Vicente Velasco, Sarah L. Eddy, and Elli J. Theobald(1)                 ###
 ##                1:To whom correspondence should be addressed: ellij@uw.edu              ###
-#                             Date: Oct. 20th, 2026                                       ###
+#                             Date: Dec. 18th, 2026                                       ###
 ####
 
 
@@ -17,21 +17,21 @@
 # 3. Data Description
 
 
-# # IMPORTANT: Filter out students who are under 18 and don't consent before this step # #
+# # Filter out students who are under 18 and don't consent before this step in Excel# #
 
                 ## Part B-1: Getting survey and grade book files ----
 ### data processing ####
-DataStorage_folder <- "C:\\~path\\Data\01.ReadyToProcess\\RawData"  
+DataStorage_folder <- "C:\\~path\\Data\\01.ReadyToProcess\\RawData"  
 file_paths <- dir_ls(path = DataStorage_folder, 
-                     regexp = "*\\survey.csv$",   # searching for survey data
+                     regexp = "survey\\.csv$",   # searching for survey data
                      recurse = TRUE)  #save all files paths
 print(file_paths) #checking if we saved all survey files
 
 # A function that loops through all survey files and does the initial clean
 process_file <- function(file_path) {
-  data <- read_excel(file_path, sheet = 1, col_types = "text")
+  data <- read.csv(file_path)
   data <- data[, -c(1:17)]  #removing some leading columns (location, data, time, etc.)
-  consent <- data[, c(1:5)]  #saving consent information for extra confirmation
+  consent <- data[, c(1:5)]  #saving consent information and under 18 information as backup
   data <- data[,-c(1:5)]
   
   data <- data %>%
@@ -67,38 +67,15 @@ process_file <- function(file_path) {
 
 SurveyData <- map_df(file_paths, process_file)  #call the function to create combined survey file
 
-# Getting mean value after the whole-group CFA (see CFA evidence from Choi et al., 2025 https://doi.org/10.1186/s40594-025-00526-6)
-SurveyData[, c(9, 10, 12, 14)] <- lapply(SurveyData[, c(9, 10, 12, 14)], as.numeric) #Value
-SurveyData[, c(15, 18, 19, 20, 21, 22)] <- lapply(SurveyData[, c(15, 18, 19, 20, 21, 22)], as.numeric) #Competition
-SurveyData[, c(24, 25, 27, 28)] <- lapply(SurveyData[, c(24, 25, 27, 28)], as.numeric) #Mastery
-SurveyData[, c(29, 30, 32, 33, 34)] <- lapply(SurveyData[, c(29, 30, 32, 33, 34)], as.numeric) #Relevance
-SurveyData[, c(35, 37, 38, 39, 42, 43, 45, 46)] <- lapply(SurveyData[, c(35, 37, 38, 39, 42, 43, 45, 46)], as.numeric) #Trust
-SurveyData[, c(55, 56, 57, 58)] <- lapply(SurveyData[, c(55, 56, 57, 58)], as.numeric) #Belonging
-SurveyData[, c(59, 60, 62, 63, 64)] <- lapply(SurveyData[, c(59, 60, 62, 63, 64)], as.numeric) #Social comparison concern
-SurveyData[, c(65, 66, 67)] <- lapply(SurveyData[, c(65, 66, 67)], as.numeric) #identity safety
-SurveyData[, c(68, 69, 72, 73, 74, 75)] <- lapply(SurveyData[, c(68, 69, 72, 73, 74, 75)], as.numeric) #engagement 
-SurveyData[, c(76, 77, 78, 79)] <- lapply(SurveyData[, c(76, 77, 78, 79)], as.numeric)  #self efficacy
-
-SurveyData$Value_Avg_Adj <- rowMeans(SurveyData[,c(9,10,12,14)],na.rm = TRUE) #value
-SurveyData$Comp_Avg_Adj <- rowMeans(SurveyData[, c(15, 18, 19, 20, 21, 22)], na.rm = TRUE) #competition
-SurveyData$Mastery_Avg_Adj <- rowMeans(SurveyData[, c(24, 25, 27, 28)], na.rm = TRUE) #mastery
-SurveyData$Relev_Avg_Adj <- rowMeans(SurveyData[, c(29, 30, 32, 33, 34)], na.rm = TRUE) #relevance
-SurveyData$Trust_Avg_Adj <- rowMeans(SurveyData[, c(35, 37, 38, 39, 42, 43, 45, 46)], na.rm = TRUE) #trust
-SurveyData$Belong_Avg_Adj <- rowMeans(SurveyData[, c(55, 56, 57, 58)], na.rm = TRUE) #belonging
-SurveyData$SCC_Avg_Adj <- rowMeans(SurveyData[, c(59, 60, 62, 63, 64)], na.rm = TRUE) #social comparison concern
-SurveyData$IDSafe_Avg_Adj <- rowMeans(SurveyData[, c(65, 66, 67)], na.rm = TRUE) #identity safe
-SurveyData$SelfE_Avg_Adj <- rowMeans(SurveyData[, c(76, 77, 78, 79)], na.rm = TRUE)  #self efficacy
-
-SurveyData[, 47:54] <- lapply(SurveyData[, 47:54], as.numeric)
+# reverse code negatively asked items 
 SurveyData[, 49] <- 7 - SurveyData[, 49] # reverse coded: control_3
 SurveyData[, 51] <- 7 - SurveyData[, 51] # reverse coded: control_5
 SurveyData[, 52] <- 7 - SurveyData[, 52] # reverse coded: control_6
 SurveyData[, 54] <- 7 - SurveyData[, 54] # reverse coded: control_8
-SurveyData$Control_Avg_Adj <- rowMeans(SurveyData[, 47:54], na.rm = TRUE)  #control
 SurveyData[, 72] <- 7 - SurveyData[, 72] # reverse coded: engagement_5
 SurveyData[, 73] <- 7 - SurveyData[, 73] # reverse coded: engagement_6
 SurveyData[, 74] <- 7 - SurveyData[, 74] # reverse coded: engagement_7
-SurveyData$Engage_Avg_Adj <- rowMeans(SurveyData[, c(68, 69, 72, 73, 74, 75)], na.rm = TRUE)  #engagement
+
 
 # importing Gradebook files      
 grade_paths <- dir_ls(path = DataStorage_folder, 
@@ -113,7 +90,7 @@ process_grade <- function(file_path) {
   return(data)
 }
 GradeData <- map_df(grade_paths, process_grade)
-# The gradebook data then is cleaned (including transforming letter grade, GPA, and percentage, see SI Section 2 and Table S3)
+# The gradebook data then is cleaned (including transforming letter grade, GPA, and percentage)
 
 ### Merging Gradebook and Survey data using three identifiable info: name, ID, and email ####
 # first merge by ID
@@ -166,7 +143,7 @@ write.csv(nomatch_survey, file = "unmatched_Survey.csv", row.names = FALSE)
 
 # Generating z-score
 MasterMerge <- MasterMerge %>%
-  group_by(Class)%>%  # Class is the unique ID we assigned to our 52 classrooms, see SI Table S1
+  group_by(Class)%>%  
   mutate(z_aveExam = (AvgExam - mean(AvgExam, na.rm = TRUE)) / sd(AvgExam, na.rm = TRUE)) %>%
   
   ungroup()
@@ -175,7 +152,7 @@ MasterMerge <- MasterMerge %>%
 
 
                       ## Part B-2: Generating Identity groups ----
-# See SI Table S2 for demographic items used in survey
+# See SI Table S3 for demographic items used in survey
 ### First Generation Students ####
 MasterMerge <- MasterMerge %>%
   mutate(
@@ -230,16 +207,16 @@ race_category <- race_binary %>%  #create one categorical variable
     just_Asian = as.integer(sum(is_Asian) == 1 & sum(c(is_White, is_Black, is_Hisp, is_Other)) == 0),
     just_Hisp = as.integer(sum(is_Hisp) == 1 & sum(c(is_White, is_Black, is_Asian, is_Other)) == 0),
   )
-
 race_category <- race_category %>%   #create four groups 
   mutate(
     race_cat = case_when(
-      just_White == 1 ~ "Non URM",  # Note: non URM is mentioned as Non-Peer in the manuscript
+      just_White == 1 ~ "Non-Peer",  
       just_Black == 1 ~ "Black",
-      just_Asian == 1 ~ "Non URM",  
+      just_Asian == 1 ~ "Non-Peer",  
       just_Hisp == 1 ~ "Hispanic",
-      white_asian == 1 ~ "Non URM",
-      TRUE ~ "Other URM"  # other URM is mentioned as other peer in the main manuscript
+      white_asian == 1 ~ "Non-Peer",
+      TRUE ~ NA # After this step, manually code "Other Peer" for (1)Middle Eastern or North African, (2)Native Hawaiian or other Pacific Islander, and (3) multiracial other than white-Asian
+                # After assigning Other Peer, manually code students who prefer to self-identity
     )
   )  
 MasterMerge <- left_join(MasterMerge, race_category, by = "STU_ID")  #merging results back to mastermerge
@@ -255,7 +232,7 @@ gender_data <- gender_data %>%
   mutate(
     is_Male = str_detect(Gender, regex("Masculine",ignore_case = TRUE)),
     is_Female = str_detect(Gender, regex("Female",ignore_case = TRUE)),
-    is_Nonconforming = str_detect(Gender, regex("Agender|Genderfluid|Intersex|Questioning|Transgender|", ignore_case = TRUE))
+    is_Nonconforming = str_detect(Gender, regex("Agender|Genderfluid|Intersex|Questioning|Transgender", ignore_case = TRUE))
   )
 
 gender_binary <- gender_data %>%
@@ -280,15 +257,16 @@ gender_category <- gender_category %>%
       just_Male == 1 ~ "Male",
       just_Female == 1 ~ "Female",
       just_Nonconforming == 1 ~ "Nonconforming",
-      TRUE ~ "Nonconforming"
+      TRUE ~ NA  # After this step, manually code for students who prefer to self-identify
     )
   )
 
 MasterMerge <- left_join(MasterMerge, gender_category, by = "STU_ID")
 
                     ## Part B-3: Generating Measurement Invariance Evidence ----
+## See Table S6 for full item description and item removal decisions
 
-### Step 1: getting multi-group CFA evidence, starting from the full item list
+### Step 1: getting  CFA evidence, starting from the full item list
 # Getting the full item list to begin with
 constructs <- list(
   Competition = paste0("Competition_", 1:8),
@@ -312,7 +290,7 @@ fit_cfa <- function(items, name, data) {
       estimator = "MLR")
 }
 
-# Call the function and run the initial multi-group CFA with the full list (using competition by first-generation status as an example)
+# Call the function and run the initial CFA with the full list (using competition by first-generation status as an example)
 MasterMerge_FGN <- MasterMerge[which(MasterMerge$FirstGen == "First Generation"),]      #Disaggregate the data by first-generation status, this is equivalent to using "group = " function in CFA
 MasterMerge_CGN <- MasterMerge[which(MasterMerge$FirstGen == "Continuing Generation"),]    
 # FGN 
@@ -324,7 +302,7 @@ mi_v1_FGN <- modindices(comp_v1_FGN, sort. = TRUE)  #Getting modification indice
 comp_v1_CGN <- fit_cfa(constructs$Competition, "Competition", data = MasterMerge_CGN) #Run the CFA function for CGN
 fitMeasures(comp_v1_CGN, c("cfi", "tli", "rmsea", "srmr"))   #Displaying fitting indices
 std <- standardizedSolution(comp_v1_CGN)   #Getting standardized factor loading 
-mi_v1_FGN <- modindices(comp_v1_CGN, sort. = TRUE)  #Getting modification indices and find the highest MI
+mi_v1_CGN <- modindices(comp_v1_CGN, sort. = TRUE)  #Getting modification indices and find the highest MI
 
 # Examining factor loading, indices, and modification indices for residual covar and decide which items to remove. 
 # For example, the next item to remove is Competition_4
@@ -337,9 +315,9 @@ comp_items_v2 <- setdiff(constructs$Competition, "Competition_4")  # Getting the
 # Option 1: Generating a function that run measurement invariance tests based on chi^2 tests through all identity groups (just for reference)
 MI_test_chi <- function(construct) {
   groups <- list(   #this step defines all identity groups
-    FirstGen = list(data = SurveyData, var = "FirstGen"),
-    Gender = list(data = SurveyData, var = "gender_cat"),
-    Race = list(data = SurveyData, var = "race_cat")
+    FirstGen = list(data = MasterMerge, var = "FirstGen"),
+    Gender = list(data = MasterMerge, var = "gender_cat"),
+    Race = list(data = MasterMerge, var = "race_cat")
   )
   results <- list()   # a blank list as staring point
   
@@ -394,38 +372,39 @@ MI_test_index <- function(items, name, groupings) {
                max_dMACS = max(dmacs), worst_item = names(which.max(dmacs)))
   }))
 }
-# Run Competition after Stage 1 for first-generation status
-mi_summary(c("Competition_2", "Competition_3", "Competition_5", "Competition_6", "Competition_7", "Competition_8"), "Competition", groupings = "FirstGen")
+# Using competition as an example: Run Competition after Stage 1 for first-generation status
+MI_test_index(c("Competition_2", "Competition_3", "Competition_5", "Competition_6", "Competition_7", "Competition_8"), "Competition", groupings = list(FirstGen = list(data = MasterMerge, var = "FirstGen")))
 # Examining changes in fitting indices and dMACS from results
 # The final measurement model after Stage 2 is Competition_2,6,7,8
 
+# The full MI evidence can be found Tables S7 to Tables S22
 
 # Using the MI evidence to generate weighted average latent measure
 MasterMerge <- MasterMerge %>%
   mutate(
     across(starts_with("Competition_"), ~ as.numeric(as.character(.))),
-    CompMI = (Competition_2 + Competition_6 * 1.37 + Competition_7 * 1.37 + Competition_8 * 1.20) / 4,
+    CompMI = (Competition_2 + Competition_6 * 1.37 + Competition_7 * 1.37 + Competition_8 * 1.20) / 4.94,
     
     across(starts_with("RelevanceHelp_"), ~ as.numeric(as.character(.))),
-    RelevMI = (RelevanceHelp_2 + RelevanceHelp_3*.993 + RelevanceHelp_4*.999 + RelevanceHelp_5*1.007 + RelevanceHelp_6*.986)/5,
+    RelevMI = (RelevanceHelp_2 + RelevanceHelp_3*.993 + RelevanceHelp_4*.999 + RelevanceHelp_5*1.007 + RelevanceHelp_6*.986)/4.985,
     
     across(starts_with("Trust_"), ~ as.numeric(as.character(.))),
-    TrustMI = (Trust_1 + Trust_3*1.013 + Trust_4*1.010 + Trust_5*1.256 + Trust_8*1.275 +  Trust_11*1.192 + Trust_12*1.144)/7,
+    TrustMI = (Trust_1 + Trust_3*1.013 + Trust_4*1.010 + Trust_5*1.256 + Trust_8*1.275 +  Trust_11*1.192 + Trust_12*1.144)/7.89,
     
     across(starts_with("Mastery_"), ~ as.numeric(as.character(.))),
-    MasteryMI = (Mastery_2 +  Mastery_4*1.190 + Mastery_6*1.122)/3,
+    MasteryMI = (Mastery_2 +  Mastery_4*1.190 + Mastery_6*1.122)/3.312,
     
     across(starts_with("Belongingness_"), ~ as.numeric(as.character(.))),
-    BelongMI = (Belongingness_2 + Belongingness_3*1.120 + Belongingness_4*1.109)/3,
+    BelongMI = (Belongingness_2 + Belongingness_3*1.120 + Belongingness_4*1.109)/3.229,
     
     across(starts_with("SelfEfficacy_"), ~ as.numeric(as.character(.))),
-    SelfEfficacyMI = (SelfEfficacy_1 + SelfEfficacy_2*1.023 + SelfEfficacy_3*1.067 + SelfEfficacy_4*0.924)/4,
+    SelfEfficacyMI = (SelfEfficacy_1 + SelfEfficacy_2*1.023 + SelfEfficacy_3*1.067 + SelfEfficacy_4*0.924)/4.014,
     
     across(starts_with("Control_"), ~ as.numeric(as.character(.))),
-    ControlMI = (Control_3 +  Control_5*1.028 + Control_6*0.977 + Control_8*0.928)/4,
+    ControlMI = (Control_3 +  Control_5*1.028 + Control_6*0.977 + Control_8*0.928)/3.933,
     
     across(starts_with("Value_"), ~ as.numeric(as.character(.))),
-    ValueMI = (Value_1 + Value_2*1.095 + Value_6*0.985)/3,
+    ValueMI = (Value_1 + Value_2*1.095 + Value_6*0.985)/3.08,
     
   )
 
