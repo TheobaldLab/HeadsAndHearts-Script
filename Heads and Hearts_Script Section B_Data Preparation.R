@@ -33,17 +33,7 @@ process_file <- function(file_path) {
   data <- data[, -c(1:17)]  #removing some leading columns (location, data, time, etc.)
   consent <- data[, c(1:5)]  #saving consent information and under 18 information as backup
   data <- data[,-c(1:5)]
-  
-  data <- data %>%
-    mutate(across(1:7, ~ recode(.,   # these are levels for epistemic emotions
-                                "1 - Not at all" = 1,
-                                "Very Little" = 2,
-                                "Moderate" = 3,
-                                "Strong" = 4,
-                                "5 - Very Strong" = 5,
-                                .default = NA_real_
-    )))  #recode text-based value to numerical value
-  
+  # unused variables were filtered out before data cleaning 
   data <- data %>%
     mutate(across(9:79, ~ recode(.,     # these are levels for motivational and climate constructs
                                  "Strongly disagree" = 1,
@@ -72,9 +62,7 @@ SurveyData[, 49] <- 7 - SurveyData[, 49] # reverse coded: control_3
 SurveyData[, 51] <- 7 - SurveyData[, 51] # reverse coded: control_5
 SurveyData[, 52] <- 7 - SurveyData[, 52] # reverse coded: control_6
 SurveyData[, 54] <- 7 - SurveyData[, 54] # reverse coded: control_8
-SurveyData[, 72] <- 7 - SurveyData[, 72] # reverse coded: engagement_5
-SurveyData[, 73] <- 7 - SurveyData[, 73] # reverse coded: engagement_6
-SurveyData[, 74] <- 7 - SurveyData[, 74] # reverse coded: engagement_7
+
 
 
 # importing Gradebook files      

@@ -60,7 +60,8 @@ MasterMerge_Hispanic <- MasterMerge[which(MasterMerge$race_cat == "Hispanic"),]
 MasterMerge_Other <- MasterMerge[which(MasterMerge$race_cat == "Other URM"),]
 
 
-# run BSEM for sample by FGN status, gender identity, and racial identity, weak defult prior
+# run BSEM for sample by FGN status, gender identity, and racial identity 
+# We used weak default prior
 All_FGN <- bsem(bsem_full, data = MasterMerge_FGN, burnin = 1000, sample = 2000, n.chains = 4, bcontrol = list(cores = 6))  #1000 warm-ups and 2000 iteration with 4 chains. use 6 cores. 
 All_CGN <- bsem(bsem_full, data = MasterMerge_CGN, burnin = 1000, sample = 2000, n.chains = 4, bcontrol = list(cores = 6))
 saveRDS(All_FGN, file = "All_FGN.RDS")  #save the fitted BSEM in an RDS file, for further use
@@ -98,7 +99,7 @@ summary(All_Black)
 
 
 # Checking the chain mixing
-mcmc_list <- blavInspect(All_CGN, what = "mcmc")   #we are just showing one example for chain mixing checking
+mcmc_list <- blavInspect(All_CGN, what = "mcmc")   #we are just showing one example for chain mixing checking, but we checked for all models. 
 param_names <- colnames(mcmc_list[[1]])
 print(param_names)
 # Fig S2

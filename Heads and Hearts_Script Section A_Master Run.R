@@ -66,7 +66,7 @@ library(tidytext)
 library(tidyverse)
 library(wec)
 
-# Loading data frames and RDS files
+# Loading data frames and RDS files; actual data is not provided, per Human Subject protections. 
 MasterMerge <- read.csv("C:\\~path~\\MASTER_MERGE.csv")    # the student-level Master data with survey, gradebook, and video data
 MasterMerge_out <- read.csv("C:\\~path~\\MASTER_MERGE_out.csv")   #out-of-sample master data
 combined_LOO <- read.csv("C:\\~path~\\combined_LOO.csv")  # the classroom-level prediction output data and simulation output data with the classes that are within our main sample

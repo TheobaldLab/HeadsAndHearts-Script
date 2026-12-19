@@ -12,12 +12,120 @@
 
 ###
 # This script contains:
-# 1. Randomization test
-# 2. Instructor effects on Active Learning Intensity
+# 1. Instructor effects on Active Learning Intensity
+# 2. Randomization test
+
+                ##  Part G-1: Instructor effects on Active Learning Intensity  ----
+instructor_effect <- read.csv("C:\\~path~\\ALInstructorEffects.csv")
+
+### Summary statistics ----
+
+summary_tbl <- do.call(rbind, lapply(c("sum_TotalQuestionPerHr", "sum_PctMC", 
+                                       "sum_PctStuDiscuss", "sum_PctStuAnswer",
+                                       "sum_PctStuExplain", "sum_PctAltAnswer",
+                                       "sum_PctRandomCall", "sum_WorkSheetPerHr",
+                                       "sum_StuQuestionPerHr"),
+                                     function(x){
+                                       tmp <- c(x,
+                                                mean(instructor_effect[[x]], na.rm=T),
+                                                sd(instructor_effect[[x]], na.rm=T),
+                                                range(instructor_effect[[x]], na.rm=T)) |> 
+                                         as.data.frame() |> t()
+                                       rownames(tmp) <- NULL
+                                       colnames(tmp) <- c("practice", "mean", "sd", "min", "max")
+                                       return(tmp)
+                                     }))
+
+summary_tbl <- as.data.frame(summary_tbl)
+
+table1 <- summary_tbl
+table1$mean <- as.numeric(table1$mean)
+table1$sd <- as.numeric(table1$sd)
+table1$min <- as.numeric(table1$min)
+table1$max <- as.numeric(table1$max)
+
+table1$mean_sd <- paste0(round(table1$mean,3), " ± ", round(table1$sd, 3))
+table1$range <- paste0(round(table1$min,3), " - ", round(table1$max, 3))
+
+table1 <- table1 |> dplyr::select(practice, mean_sd, range)
+#write.csv(x = table1, file = "SuppTableG1_summary_stats.csv", row.names = F)
+
+
+### Regressions: student work time ~ instructor practices ----
+
+summary(lm(sum_PctStuWorking ~ sum_TotalQuestionPerHr, data = instructor_effect))
+
+stu_work_output <- do.call(rbind, lapply(c("sum_TotalQuestionPerHr", "sum_PctMC", 
+                                           "sum_PctStuDiscuss", "sum_PctStuAnswer",
+                                           "sum_PctStuExplain", "sum_PctAltAnswer",
+                                           "sum_PctRandomCall", "sum_WorkSheetPerHr",
+                                           "sum_StuQuestionPerHr"),
+                                         function(x){
+                                           mod_out <- as.data.frame(summary(
+                                             lm(formula = as.formula(
+                                               paste0("sum_PctStuWorking ~", x )),
+                                               data = instructor_effect))$coefficients)
+                                           colnames(mod_out) <- c("est", "se", "tval", "pval")
+                                           mod_out$variable <- x
+                                           mod_out$predictor <- rownames(mod_out)
+                                           rownames(mod_out) <- NULL
+                                           mod_out$r.squared <- summary(
+                                             lm(formula = as.formula(
+                                               paste0("sum_PctStuWorking ~", x )),
+                                               data = instructor_effect))$r.squared
+                                           mod_out <- mod_out |> dplyr::select(variable, predictor, everything())
+                                           return(mod_out)
+                                         }))
+
+
+stu_work_output |> filter(predictor != "(Intercept)" & pval < .05)
+#write.csv(x = stu_work_output, file = "TableG1_regression_results.csv", row.names = F)
+## Codes above creates Tables S38 and S39
+
+### Figure: forest plot of regression results ----
+## Fig S10
+stu_work_output|> 
+  filter(predictor != "(Intercept)") |>
+  mutate(psig = ifelse(pval < .05, "sig", "nonsig")) |>
+  mutate(predictor = forcats::fct_relevel(predictor,
+                                          "sum_StuQuestionPerHr","sum_WorkSheetPerHr",
+                                          "sum_PctRandomCall","sum_PctAltAnswer",
+                                          "sum_PctStuExplain","sum_PctStuAnswer",
+                                          "sum_PctStuDiscuss","sum_PctMC",
+                                          "sum_TotalQuestionPerHr")) |>
+  ggplot(aes(x = est, y = predictor, color = predictor)) + #color = predictor
+  geom_point(aes(shape = psig), size = 4) +
+  geom_vline(aes(xintercept = 0), linetype="dashed", linewidth=.5, color = "grey25") + 
+  geom_errorbarh(aes(xmin = est-(1.96*se), xmax = est+(1.96*se), alpha = psig),
+                 linewidth = 1.5,
+                 height = .5) +
+  labs(x = "Beta ± 95% CI", y = "", title = "", color = "") + 
+  scale_color_brewer(palette = "Paired") +
+  scale_alpha_manual(values = c(0.75, 1)) +
+  scale_shape_manual(values = c(1, 19)) +
+  scale_y_discrete(labels = c("Student-generated\nquestions per hour",
+                              "Worksheets per hour",
+                              "Proportion of questions\nthat used random call",
+                              "Proportion of questions with\nalternative answers provided",
+                              "Proportion of questions\nstudents explained",
+                              "Proportion of questions\nstudents answered",
+                              "Proportion of questions\nstudents discussed",
+                              "Proportion of questions\nthat were multiple choice",
+                              "Total questions\nasked per hour")) +
+  guides(alpha = "none", shape = "none") +
+  theme_classic() +
+  theme(legend.position = "none", 
+        axis.title.x = element_text(family="Helvetica", color = "black", size = 10, face = "bold"), 
+        axis.text = element_text(family="Helvetica", color = "black", size = 10),
+        legend.text = element_text(family="Helvetica", color = "black", size = 10),
+        legend.title = element_blank(),
+        axis.title.y = element_blank(), 
+        axis.line.y = element_blank(),
+        axis.ticks.y = element_blank())
 
 
 
-                                ##  Part G-1: Data preparation and processing  ----
+                                ##  Part G-2: Data preparation and processing  ----
 
 # define characteristics names   
 practice_names <- tibble(
@@ -182,9 +290,9 @@ icc_mastery <- icc(mastery_null_model)
 print(icc_mastery)
 
 
-                            ## Part G-2: Selecting top-five and bottom-five classes  ----
+                            ## Part G-3: Selecting top-five and bottom-five classes  ----
 
-### Create visual comparison of ranking based on first gen mean, overall mean, continuing gen mean, and difference (inequity between first and continuing generation) See Fig S10 ####
+### Create visual comparison of ranking based on first gen mean, overall mean, continuing gen mean, and difference (inequity between first and continuing generation) See Fig S11 ####
 environment_construct <- c("TrustMI", "CompMI", "MasteryMI", "RelevMI")
 
 instructor_practices %>%    
@@ -288,7 +396,7 @@ add_cat_fun <- function(instructor_practices, chosen_construct){
   
 }
 
-### Generating Top five and bottom five rank table; Table S38 ####
+### Generating Top five and bottom five rank table; Table S40 ####
 construct_list <- c("TrustMI", "CompMI", "RelevMI", "MasteryMI")
 
 rank_table <- tibble(
@@ -406,7 +514,7 @@ rank_table%>%
 
 rank_table %>% write_csv(here("data-out", "rank_table.csv"))
 
-# Heat Map (Fig S10)
+# Heat Map (Fig S11)
 construct_list <- c("TrustMI", "CompMI", "MasteryMI", "RelevMI")
 construct_names <- c("TrustMI" = "Trust", "CompMI" = "Competition", "MasteryMI" = "Mastery", "RelevMI" = "Relevance")
 
@@ -431,7 +539,7 @@ instructor_practices %>%
 ggsave(here("plots","choose_2.png"),  width = 8, height = 6)
 
 
-# Histogram Figure (Fig S11)
+# Histogram Figure (Fig S12)
 #class ids and category: top five, bottom five, other
 categories <- observed %>%
   select(construct, Class_id, category)%>%
@@ -490,7 +598,7 @@ hist_data%>%
 
 rm(hist_data)
 
-                                ##  Part G-3: Randomization test  ----
+                                ##  Part G-4: Randomization test  ----
 
 ### Generating randomization ####
 # Function: output: boots data tibble, n rows = (set number of permutations)*number of instructor practices, column for instructor practice, column for values corresponding to mean of 5 randomly drawn classes 
@@ -733,9 +841,6 @@ plot_effect_size_fun <- function(rt_results, chosen_construct, name){
   
 }
 
-# Competition
-plot_effect_size_fun(rt_results, "CompMI", "Perceived competition")
-
 # Mastery
 plot_effect_size_fun(rt_results, "MasteryMI", "Mastery goal orientation")
 
@@ -745,8 +850,10 @@ plot_effect_size_fun(rt_results, "RelevMI", "Relevance to helping others")
 # Trust
 plot_effect_size_fun(rt_results, "TrustMI", "Instructor trust")
 
+# Competition
+plot_effect_size_fun(rt_results, "CompMI", "Perceived competition")
 
-### Reporting full results as Tables and Figures See Tables S39 to S42; Fig S12 to S16####
+### Reporting full results as Tables and Figures See Tables S41 to S44; Fig S13 to S17####
 
 # Top Five Table
 grading_order_top5 <- rt_comp_results %>%
@@ -850,111 +957,4 @@ rt_results %>%
 
 
 
-                 ##  Part G-4: Instructor effects on Active Learning Intensity  ----
-instructor_effect <- read.csv("C:\\~path~\\ALInstructorEffects.csv")
-
-### Summary statistics ----
-
-summary_tbl <- do.call(rbind, lapply(c("sum_TotalQuestionPerHr", "sum_PctMC", 
-                                       "sum_PctStuDiscuss", "sum_PctStuAnswer",
-                                       "sum_PctStuExplain", "sum_PctAltAnswer",
-                                       "sum_PctRandomCall", "sum_WorkSheetPerHr",
-                                       "sum_StuQuestionPerHr"),
-                                     function(x){
-                                       tmp <- c(x,
-                                                mean(instructor_effect[[x]], na.rm=T),
-                                                sd(instructor_effect[[x]], na.rm=T),
-                                                range(instructor_effect[[x]], na.rm=T)) |> 
-                                         as.data.frame() |> t()
-                                       rownames(tmp) <- NULL
-                                       colnames(tmp) <- c("practice", "mean", "sd", "min", "max")
-                                       return(tmp)
-                                     }))
-
-summary_tbl <- as.data.frame(summary_tbl)
-
-table1 <- summary_tbl
-table1$mean <- as.numeric(table1$mean)
-table1$sd <- as.numeric(table1$sd)
-table1$min <- as.numeric(table1$min)
-table1$max <- as.numeric(table1$max)
-
-table1$mean_sd <- paste0(round(table1$mean,3), " ± ", round(table1$sd, 3))
-table1$range <- paste0(round(table1$min,3), " - ", round(table1$max, 3))
-
-table1 <- table1 |> dplyr::select(practice, mean_sd, range)
-#write.csv(x = table1, file = "SuppTableG1_summary_stats.csv", row.names = F)
-
-
-### Regressions: student work time ~ instructor practices ----
-
-summary(lm(sum_PctStuWorking ~ sum_TotalQuestionPerHr, data = instructor_effect))
-
-stu_work_output <- do.call(rbind, lapply(c("sum_TotalQuestionPerHr", "sum_PctMC", 
-                                           "sum_PctStuDiscuss", "sum_PctStuAnswer",
-                                           "sum_PctStuExplain", "sum_PctAltAnswer",
-                                           "sum_PctRandomCall", "sum_WorkSheetPerHr",
-                                           "sum_StuQuestionPerHr"),
-                                         function(x){
-                                           mod_out <- as.data.frame(summary(
-                                             lm(formula = as.formula(
-                                               paste0("sum_PctStuWorking ~", x )),
-                                               data = instructor_effect))$coefficients)
-                                           colnames(mod_out) <- c("est", "se", "tval", "pval")
-                                           mod_out$variable <- x
-                                           mod_out$predictor <- rownames(mod_out)
-                                           rownames(mod_out) <- NULL
-                                           mod_out$r.squared <- summary(
-                                             lm(formula = as.formula(
-                                               paste0("sum_PctStuWorking ~", x )),
-                                               data = instructor_effect))$r.squared
-                                           mod_out <- mod_out |> dplyr::select(variable, predictor, everything())
-                                           return(mod_out)
-                                         }))
-
-
-stu_work_output |> filter(predictor != "(Intercept)" & pval < .05)
-#write.csv(x = stu_work_output, file = "TableG1_regression_results.csv", row.names = F)
-## Tables S43 and S44
-
-### Figure: forest plot of regression results ----
-## Fig S17
-stu_work_output|> 
-  filter(predictor != "(Intercept)") |>
-  mutate(psig = ifelse(pval < .05, "sig", "nonsig")) |>
-  mutate(predictor = forcats::fct_relevel(predictor,
-                                          "sum_StuQuestionPerHr","sum_WorkSheetPerHr",
-                                          "sum_PctRandomCall","sum_PctAltAnswer",
-                                          "sum_PctStuExplain","sum_PctStuAnswer",
-                                          "sum_PctStuDiscuss","sum_PctMC",
-                                          "sum_TotalQuestionPerHr")) |>
-  ggplot(aes(x = est, y = predictor, color = predictor)) + #color = predictor
-  geom_point(aes(shape = psig), size = 4) +
-  geom_vline(aes(xintercept = 0), linetype="dashed", linewidth=.5, color = "grey25") + 
-  geom_errorbarh(aes(xmin = est-(1.96*se), xmax = est+(1.96*se), alpha = psig),
-                 linewidth = 1.5,
-                 height = .5) +
-  labs(x = "Beta ± 95% CI", y = "", title = "", color = "") + 
-  scale_color_brewer(palette = "Paired") +
-  scale_alpha_manual(values = c(0.75, 1)) +
-  scale_shape_manual(values = c(1, 19)) +
-  scale_y_discrete(labels = c("Student-generated\nquestions per hour",
-                              "Worksheets per hour",
-                              "Proportion of questions\nthat used random call",
-                              "Proportion of questions with\nalternative answers provided",
-                              "Proportion of questions\nstudents explained",
-                              "Proportion of questions\nstudents answered",
-                              "Proportion of questions\nstudents discussed",
-                              "Proportion of questions\nthat were multiple choice",
-                              "Total questions\nasked per hour")) +
-  guides(alpha = "none", shape = "none") +
-  theme_classic() +
-  theme(legend.position = "none", 
-        axis.title.x = element_text(family="Helvetica", color = "black", size = 10, face = "bold"), 
-        axis.text = element_text(family="Helvetica", color = "black", size = 10),
-        legend.text = element_text(family="Helvetica", color = "black", size = 10),
-        legend.title = element_blank(),
-        axis.title.y = element_blank(), 
-        axis.line.y = element_blank(),
-        axis.ticks.y = element_blank())
-
+                

@@ -140,7 +140,7 @@ server <- function(input, output, session) {
 shinyApp(ui = ui, server = server)
 # any discrepancies are then flagged using Google Sheet conditional formatting function. See SI Section 2 for how we deal with discrepancies. 
 
-# generating active learning related measures
+# generating active learning related measures and adding them to the final dataset
 MasterMerge <- read.csv("C:\\~path~\\MASTER_MERGE.csv")    # the student-level Master data with survey, gradebook, and video data
 MasterMerge <- MasterMerge %>%
   mutate(
